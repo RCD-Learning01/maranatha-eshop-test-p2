@@ -79,10 +79,12 @@ bunx playwright test
 
 Output aktual saat lulus: `5 passed (~11.7s)` across 2 files (`1 worker`).
 
-Untuk typecheck SvelteKit dari root repo:
+Untuk typecheck API + SvelteKit dari root repo:
 
 ```powershell
-bun run --filter web check
+bun run typecheck              # jalankan typecheck api (tsc) + web (svelte-check)
+bun run --filter api typecheck # khusus API (tsc --noEmit)
+bun run --filter web check     # khusus web (svelte-check)
 ```
 
 ---
