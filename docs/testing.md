@@ -87,6 +87,10 @@ bun run --filter api typecheck # khusus API (tsc --noEmit)
 bun run --filter web check     # khusus web (svelte-check)
 ```
 
+### 4. Menjalankan Otomatis di CI (GitHub Actions)
+
+Seluruh pengecekan di atas (`tsc --noEmit`, `svelte-check`, `bun test`, dan Playwright E2E) otomatis berjalan pada setiap `push` ke `main` dan setiap `pull_request` melalui [`.github/workflows/ci.yml`](../.github/workflows/ci.yml).
+
 ---
 
 ## Konvensi Penamaan & Struktur
