@@ -113,7 +113,7 @@ jobs:
 
 ### 2c. CD (opsional, tingkat lanjut)
 
-- [ ] Build & push image Docker ke GHCR saat push ke `main`: build `apps/api/Dockerfile` dan `apps/web/Dockerfile` (tag: `sha` + `latest`)
+- [x] Build & push image Docker ke GHCR saat push ke `main`: build `apps/api/Dockerfile` dan `apps/web/Dockerfile` (tag: `sha` + `latest`)
 - [x] (Jika ada server) deploy via SSH atau dokumentasikan `docker compose --profile deploy up -d` sebagai langkah manual
 - [x] Badge status CI di README
 
