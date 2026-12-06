@@ -1,12 +1,35 @@
 import { test, expect } from "@playwright/test";
+import { waitForHydration } from "./helpers";
 
-/**
- * Prasyarat (Tugas 1c di TASK_FOR_YOU.md):
- * - Install Playwright di `apps/web`: `bun add -d @playwright/test && bunx playwright install`
- * - Buat `apps/web/playwright.config.ts` dengan baseURL `http://localhost:5173`
- */
 test.describe("Autentikasi Member", () => {
-  test.fixme("register member -> login -> logout", async ({ page }) => {
-    // TODO: buka /register, daftar dengan email unik, cek login, logout, lalu login ulang di /login
+  test("register member -> logout -> login", async ({ page }) => {
+    const email = `member-${Date.now()}@example.com`;
+    const name = "Member E2E";
+    const password = "password123";
+
+    await page.goto("/register");
+    await waitForHydration(page);
+    await page.getByLabel("Nama").fill(name);
+    await page.getByLabel("Email").fill(email);
+    await page.getByLabel(/Password/i).fill(password);
+    await page.getByRole("button", { name: "Daftar" }).click();
+
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByText(name)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Logout" })).toBeVisible();
+
+    await page.getByRole("button", { name: "Logout" }).click();
+    await expect(page.getByRole("link", { name: "Login" })).toBeVisible();
+
+    await page.getByRole("link", { name: "Login" }).click();
+    await expect(page).toHaveURL(/\/login$/);
+    await waitForHydration(page);
+    await page.getByLabel("Email").fill(email);
+    await page.getByLabel("Password").fill(password);
+    await page.getByRole("button", { name: "Login" }).click();
+
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByText(name)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Logout" })).toBeVisible();
   });
 });

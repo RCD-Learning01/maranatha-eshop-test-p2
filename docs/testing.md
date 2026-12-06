@@ -3,13 +3,13 @@
 Dokumentasi ini menjelaskan peta test, cara menjalankan, konvensi penulisan, kontrak error, dan pemecahan masalah umum untuk proyek **Maranatha**.
 
 - **API (`apps/api`)**: menggunakan `bun:test` (unit test & integration test).
-- **Web (`apps/web`)**: menggunakan Playwright untuk E2E test *(akan ditambahkan pada tahap E2E)*.
+- **Web (`apps/web`)**: menggunakan Playwright (`@playwright/test`) untuk E2E test.
 
 ---
 
 ## Peta Test
 
-Saat ini tersedia **7 file integration test** (45 test aktif), **6 file unit test** (13 test aktif), dan **2 file E2E test** (kerangka `fixme` — akan aktif setelah setup Playwright):
+Saat ini tersedia **7 file integration test** (45 test aktif), **6 file unit test** (13 test aktif), dan **2 file E2E test** (5 skenario aktif):
 
 | File | Apa yang Diuji | Jenis | Kebutuhan |
 |---|---|---|---|
@@ -26,10 +26,10 @@ Saat ini tersedia **7 file integration test** (45 test aktif), **6 file unit tes
 | `apps/api/tests/member-auth.test.ts` | Register, validasi password, login, `/me`, logout member (6 test) | Integration | MySQL test (`:3308`) |
 | `apps/api/tests/orders.test.ts` | Buat order, kalkulasi server-side, snapshot item, relasi member/guest, retry `ER_DUP_ENTRY`, edge qty/productId, validasi stok & lookup `/api/orders/:code` (9 test) | Integration | MySQL test (`:3308`) |
 | `apps/api/tests/products.test.ts` | Endpoint publik `/api/products`, `/api/products/:id`, produk nonaktif 404, `/health` (5 test) | Integration | MySQL test (`:3308`) |
-| `apps/web/e2e/shop.spec.ts` | SSR katalog, cart persistence, checkout, admin approve (4 `fixme`) | E2E | MySQL + API + Web |
-| `apps/web/e2e/member-auth.spec.ts` | Register member, login, logout (1 `fixme`) | E2E | MySQL + API + Web |
+| `apps/web/e2e/shop.spec.ts` | SSR katalog, cart persistence, checkout, admin approve (4 test) | E2E | MySQL (`:3306`) + API + Web |
+| `apps/web/e2e/member-auth.spec.ts` | Register member, logout, login (1 test) | E2E | MySQL (`:3306`) + API + Web |
 
-> **Catatan:** `apps/api/tests/setup.ts` adalah helper setup/reset DB test (bukan file test).
+> **Catatan:** `apps/api/tests/setup.ts` dan `apps/web/e2e/helpers.ts` adalah file helper (bukan file test).
 
 ---
 
@@ -70,12 +70,14 @@ bun test -t "INVALID_STATE"      # filter berdasarkan nama test
 
 ### 3. Menjalankan E2E Web (`playwright`)
 
-*(Untuk dijalankan setelah setup Playwright di `apps/web` tersedia)*:
+Prasyarat: DB dev MySQL (`:3306`) sudah menyala, ter-migrate, dan ter-seed (`docker compose up -d mysql`, `bun run db:migrate`, `bun run db:seed`). `apps/web/playwright.config.ts` otomatis menjalankan `bun run dev` via `webServer` (atau memakai server yang sudah aktif di `:5173`):
 
 ```powershell
 cd apps/web
 bunx playwright test
 ```
+
+Output aktual saat lulus: `5 passed (~11.7s)` across 2 files (`1 worker`).
 
 Untuk typecheck SvelteKit dari root repo:
 
@@ -189,14 +191,16 @@ describe("generateOrderCode", () => {
 
 ### 3. E2E Web Playwright (`apps/web/e2e/*.spec.ts`)
 
-Kerangka file berada di `apps/web/e2e/shop.spec.ts` dan `apps/web/e2e/member-auth.spec.ts`. Pola penulisan test-nya menguji interaksi browser langsung (bukan state internal):
+Pola penulisan test ada di `apps/web/e2e/shop.spec.ts` dan `apps/web/e2e/member-auth.spec.ts`. Gunakan `waitForHydration(page)` dari `./helpers` setelah `page.goto(...)` / `page.reload()` sebelum mengklik tombol atau submit form agar hidrasi client Svelte 5 sudah selesai:
 
 ```ts
 import { test, expect } from "@playwright/test";
+import { waitForHydration } from "./helpers";
 
 test.describe("Alur Belanja", () => {
   test("halaman utama menampilkan produk", async ({ page }) => {
     await page.goto("/");
+    await waitForHydration(page);
     await expect(page.getByText("Kaos Katun Maranatha")).toBeVisible();
   });
 });
