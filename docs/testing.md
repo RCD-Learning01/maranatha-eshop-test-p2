@@ -9,7 +9,7 @@ Dokumentasi ini menjelaskan peta test, cara menjalankan, konvensi penulisan, kon
 
 ## Peta Test
 
-Saat ini tersedia **7 file integration test** (42 test aktif), **6 file unit test** (13 test aktif), dan **2 file E2E test** (kerangka `fixme` — akan aktif setelah setup Playwright):
+Saat ini tersedia **7 file integration test** (45 test aktif), **6 file unit test** (13 test aktif), dan **2 file E2E test** (kerangka `fixme` — akan aktif setelah setup Playwright):
 
 | File | Apa yang Diuji | Jenis | Kebutuhan |
 |---|---|---|---|
@@ -21,10 +21,10 @@ Saat ini tersedia **7 file integration test** (42 test aktif), **6 file unit tes
 | `apps/api/tests/unit/shared-schemas.test.ts` | Validasi `createOrderSchema` & strip field harga (4 test) | Unit | Tanpa DB / jaringan |
 | `apps/api/tests/admin-auth.test.ts` | Login admin, guard cookie, validasi secret token, logout (6 test) | Integration | MySQL test (`:3308`) |
 | `apps/api/tests/admin-orders.test.ts` | Guard auth order admin, approve/cancel order, potong stok, list & filter status (8 test) | Integration | MySQL test (`:3308`) |
-| `apps/api/tests/admin-products.test.ts` | Guard auth produk admin, CRUD produk, presign upload S3 (6 test) | Integration | MySQL test (`:3308`) |
+| `apps/api/tests/admin-products.test.ts` | Guard auth produk admin, CRUD produk, update/arsip publik, presign upload S3 (7 test) | Integration | MySQL test (`:3308`) |
 | `apps/api/tests/db.test.ts` | Schema DB, seed 8 produk & member demo, idempotensi seed, keunikan `orders.code` (4 test) | Integration | MySQL test (`:3308`) |
 | `apps/api/tests/member-auth.test.ts` | Register, validasi password, login, `/me`, logout member (6 test) | Integration | MySQL test (`:3308`) |
-| `apps/api/tests/orders.test.ts` | Buat order, kalkulasi server-side, snapshot item, relasi member, validasi stok & lookup `/api/orders/:code` (7 test) | Integration | MySQL test (`:3308`) |
+| `apps/api/tests/orders.test.ts` | Buat order, kalkulasi server-side, snapshot item, relasi member/guest, retry `ER_DUP_ENTRY`, edge qty/productId, validasi stok & lookup `/api/orders/:code` (9 test) | Integration | MySQL test (`:3308`) |
 | `apps/api/tests/products.test.ts` | Endpoint publik `/api/products`, `/api/products/:id`, produk nonaktif 404, `/health` (5 test) | Integration | MySQL test (`:3308`) |
 | `apps/web/e2e/shop.spec.ts` | SSR katalog, cart persistence, checkout, admin approve (4 `fixme`) | E2E | MySQL + API + Web |
 | `apps/web/e2e/member-auth.spec.ts` | Register member, login, logout (1 `fixme`) | E2E | MySQL + API + Web |
@@ -56,7 +56,7 @@ cd apps/api
 bun test
 ```
 
-Output aktual saat semua test API dijalankan dari `apps/api`: `55 pass, 0 fail` across 13 files (~5.53s).
+Output aktual saat semua test API dijalankan dari `apps/api`: `58 pass, 0 fail` across 13 files (~3.63s).
 *(Jika hanya menjalankan `bun test tests/unit`, hasilnya `13 pass, 0 fail` across 6 files dalam ~403ms tanpa koneksi DB).*
 
 Untuk menjalankan file atau folder tertentu saja:

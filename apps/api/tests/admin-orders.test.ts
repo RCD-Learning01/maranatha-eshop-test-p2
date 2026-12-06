@@ -91,6 +91,15 @@ describe("POST /api/admin/orders/:id/approve", () => {
       [p.id]
     );
     expect(after!.stock).toBe(p.stock - 2);
+
+    const detailRes = await app.request(`/api/admin/orders/${orderId}`, {
+      headers: { cookie },
+    });
+    expect(detailRes.status).toBe(200);
+    const detail = (await detailRes.json()) as { createdAt: string; paidAt: string | null };
+    expect(new Date(detail.createdAt).toISOString()).toBe(detail.createdAt);
+    expect(detail.paidAt).not.toBeNull();
+    expect(new Date(detail.paidAt!).toISOString()).toBe(detail.paidAt);
   });
 
   test("second approve -> 409 INVALID_STATE, stock unchanged", async () => {

@@ -79,6 +79,8 @@ describe("POST /api/orders", () => {
       shippingFee: number;
       total: number;
       items: { productName: string; unitPrice: number; qty: number; lineTotal: number }[];
+      createdAt: string;
+      paidAt: string | null;
       payment: { bankName: string; accountNumber: string; accountHolder: string };
       customerEmail?: string;
       customerPhone?: string;
@@ -100,6 +102,17 @@ describe("POST /api/orders", () => {
     // data sensitif tidak bocor di endpoint publik
     expect(order.customerEmail).toBeUndefined();
     expect(order.customerPhone).toBeUndefined();
+
+    // createdAt ISO string & paidAt null saat pending
+    expect(new Date(order.createdAt).toISOString()).toBe(order.createdAt);
+    expect(order.paidAt).toBeNull();
+
+    // guest order -> member_id null
+    const [guestRows] = await pool.query<{ member_id: number | null }[]>(
+      "SELECT member_id FROM orders WHERE code = ?",
+      [body.code]
+    );
+    expect(guestRows[0]!.member_id).toBeNull();
   });
 
   test("member session links order to member", async () => {
@@ -196,5 +209,71 @@ describe("POST /api/orders", () => {
     const app = buildApp({ pool, env });
     const res = await app.request("/api/orders/ORD-UNKNOWNX");
     expect(res.status).toBe(404);
+  });
+
+  test("code collision (ER_DUP_ENTRY) retries with next generated code", async () => {
+    await resetToSeed();
+    await pool.query(
+      "INSERT INTO orders (code, customer_name, customer_email, customer_phone, shipping_address, subtotal, shipping_fee, total, status) VALUES (?, 'Dummy', 'd@x.co', '081234', 'Jl Dummy No 10 Bandung', 10000, 15000, 25000, 'pending')",
+      ["ORD-DUPLIKAT"]
+    );
+
+    const codes = ["ORD-DUPLIKAT", "ORD-UNIK9999"];
+    let idx = 0;
+    const app = buildApp({
+      pool,
+      env,
+      generateOrderCode: () => codes[idx++] ?? "ORD-FALLBACK",
+    });
+
+    const products = await getProducts();
+    const res = await app.request("/api/orders", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        ...validCustomer,
+        items: [{ productId: products[0]!.id, qty: 1 }],
+      }),
+    });
+    expect(res.status).toBe(201);
+    const body = (await res.json()) as { code: string };
+    expect(body.code).toBe("ORD-UNIK9999");
+  });
+
+  test("edge validation: qty 99 accepted, qty 100 and productId <= 0 rejected", async () => {
+    await resetToSeed();
+    const app = buildApp({ pool, env });
+    const products = await getProducts();
+    const target = products[0]!;
+
+    await pool.query("UPDATE products SET stock = 100 WHERE id = ?", [target.id]);
+
+    const res99 = await app.request("/api/orders", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        ...validCustomer,
+        items: [{ productId: target.id, qty: 99 }],
+      }),
+    });
+    expect(res99.status).toBe(201);
+
+    for (const badItem of [
+      { productId: target.id, qty: 100 },
+      { productId: 0, qty: 1 },
+      { productId: -1, qty: 1 },
+    ]) {
+      const resBad = await app.request("/api/orders", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          ...validCustomer,
+          items: [badItem],
+        }),
+      });
+      expect(resBad.status).toBe(400);
+      const err = (await resBad.json()) as { error: string };
+      expect(err.error).toBe("VALIDATION");
+    }
   });
 });

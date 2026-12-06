@@ -148,6 +148,71 @@ describe("admin products CRUD", () => {
     });
     expect(res404.status).toBe(404);
   });
+
+  test("update active product appears with new values in public list & detail; archive removes from public", async () => {
+    const app = buildApp({ pool, env, uploads: createS3Presigner(env) });
+    const created = (await (
+      await app.request("/api/admin/products", {
+        method: "POST",
+        headers: { "content-type": "application/json", cookie },
+        body: JSON.stringify({
+          name: `Produk Awal ${crypto.randomUUID().slice(0, 8)}`,
+          description: "deskripsi awal",
+          price: 50000,
+          stock: 10,
+          imageUrl: "https://images.unsplash.com/photo-awal?w=800",
+        }),
+      })
+    ).json()) as { id: number };
+    const id = created.id;
+
+    const updatedName = `Produk Baru ${crypto.randomUUID().slice(0, 8)}`;
+    const patchRes = await app.request(`/api/admin/products/${id}`, {
+      method: "PATCH",
+      headers: { "content-type": "application/json", cookie },
+      body: JSON.stringify({ name: updatedName, price: 95000, stock: 25, isActive: true }),
+    });
+    expect(patchRes.status).toBe(200);
+
+    const publicList = (await (await app.request("/api/products")).json()) as {
+      items: { id: number; name: string; price: number; stock: number }[];
+    };
+    const foundInPublic = publicList.items.find((p) => p.id === id);
+    expect(foundInPublic).toBeDefined();
+    expect(foundInPublic!.name).toBe(updatedName);
+    expect(foundInPublic!.price).toBe(95000);
+    expect(foundInPublic!.stock).toBe(25);
+
+    const detailRes = await app.request(`/api/products/${id}`);
+    expect(detailRes.status).toBe(200);
+    const detail = (await detailRes.json()) as { name: string; price: number; stock: number };
+    expect(detail.name).toBe(updatedName);
+    expect(detail.price).toBe(95000);
+    expect(detail.stock).toBe(25);
+
+    // arsip -> hilang dari publik (list & detail 404), tetap ada di admin
+    const archiveRes = await app.request(`/api/admin/products/${id}`, {
+      method: "PATCH",
+      headers: { "content-type": "application/json", cookie },
+      body: JSON.stringify({ isActive: false }),
+    });
+    expect(archiveRes.status).toBe(200);
+
+    const publicAfterArchive = (await (await app.request("/api/products")).json()) as {
+      items: { id: number }[];
+    };
+    expect(publicAfterArchive.items.some((p) => p.id === id)).toBe(false);
+
+    const detailAfterArchive = await app.request(`/api/products/${id}`);
+    expect(detailAfterArchive.status).toBe(404);
+
+    const adminAfterArchive = (await (
+      await app.request("/api/admin/products", { headers: { cookie } })
+    ).json()) as { items: { id: number; isActive: boolean }[] };
+    const foundInAdmin = adminAfterArchive.items.find((p) => p.id === id);
+    expect(foundInAdmin).toBeDefined();
+    expect(foundInAdmin!.isActive).toBe(false);
+  });
 });
 
 describe("POST /api/admin/uploads/presign", () => {
