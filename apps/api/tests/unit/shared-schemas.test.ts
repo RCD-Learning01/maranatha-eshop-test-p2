@@ -1,28 +1,53 @@
 import { describe, test, expect } from "bun:test";
 import { createOrderSchema } from "shared";
 
-/**
- * Panduan dari TASK_FOR_YOU.md (1a):
- * - `createOrderSchema`:
- *   - email invalid ditolak
- *   - qty > 99 ditolak
- *   - address < 10 karakter ditolak
- *   - field harga dari client ikut di-strip
- */
+const validInput = {
+  customerName: "Budi Santoso",
+  customerEmail: "budi@example.com",
+  customerPhone: "081234567890",
+  shippingAddress: "Jl. Melati No. 10, Bandung",
+  items: [{ productId: 1, qty: 2 }],
+};
+
 describe("createOrderSchema (shared)", () => {
-  test.todo("menolak email yang tidak valid", () => {
-    // TODO: safeParse dengan customerEmail invalid -> expect(res.success).toBe(false)
+  test("menolak email yang tidak valid", () => {
+    const res = createOrderSchema.safeParse({
+      ...validInput,
+      customerEmail: "bukan-email",
+    });
+    expect(res.success).toBe(false);
   });
 
-  test.todo("menolak qty > 99", () => {
-    // TODO: safeParse dengan qty: 100 -> expect(res.success).toBe(false)
+  test("menolak qty > 99", () => {
+    const res = createOrderSchema.safeParse({
+      ...validInput,
+      items: [{ productId: 1, qty: 100 }],
+    });
+    expect(res.success).toBe(false);
   });
 
-  test.todo("menolak shippingAddress kurang dari 10 karakter", () => {
-    // TODO: safeParse dengan shippingAddress pendek -> expect(res.success).toBe(false)
+  test("menolak shippingAddress kurang dari 10 karakter", () => {
+    const res = createOrderSchema.safeParse({
+      ...validInput,
+      shippingAddress: "pendek",
+    });
+    expect(res.success).toBe(false);
   });
 
-  test.todo("men-strip field harga yang dikirim dari client", () => {
-    // TODO: kirim field ekstra seperti subtotal/total/unitPrice, assert tidak ada di result.data
+  test("men-strip field harga yang dikirim dari client", () => {
+    const res = createOrderSchema.safeParse({
+      ...validInput,
+      subtotal: 1,
+      total: 1,
+      shippingFee: 0,
+      items: [{ productId: 1, qty: 1, unitPrice: 1 }],
+    });
+    expect(res.success).toBe(true);
+    if (res.success) {
+      expect("subtotal" in res.data).toBe(false);
+      expect("total" in res.data).toBe(false);
+      expect("shippingFee" in res.data).toBe(false);
+      expect("unitPrice" in res.data.items[0]!).toBe(false);
+    }
   });
 });

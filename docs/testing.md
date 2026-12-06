@@ -9,16 +9,16 @@ Dokumentasi ini menjelaskan peta test, cara menjalankan, konvensi penulisan, kon
 
 ## Peta Test
 
-Saat ini tersedia **7 file integration test** (42 test aktif), **6 file unit test** (13 kerangka `todo` — akan diisi di tahap unit test), dan **2 file E2E test** (kerangka `fixme` — akan aktif setelah setup Playwright):
+Saat ini tersedia **7 file integration test** (42 test aktif), **6 file unit test** (13 test aktif), dan **2 file E2E test** (kerangka `fixme` — akan aktif setelah setup Playwright):
 
 | File | Apa yang Diuji | Jenis | Kebutuhan |
 |---|---|---|---|
-| `apps/api/tests/unit/auth.test.ts` | Helper `adminToken` & `adminPasswordMatches` (2 `todo`) | Unit | Tanpa DB / jaringan |
-| `apps/api/tests/unit/env.test.ts` | Validasi `envFromProcess` lengkap & missing key (2 `todo`) | Unit | Tanpa DB / jaringan |
-| `apps/api/tests/unit/member-session.test.ts` | `memberToken` & `memberIdFromCookie` (2 `todo`) | Unit | Tanpa DB / jaringan |
-| `apps/api/tests/unit/order-code.test.ts` | Format & alphabet `generateOrderCode` (1 `todo`) | Unit | Tanpa DB / jaringan |
-| `apps/api/tests/unit/s3.test.ts` | Validasi content-type & key `createS3Presigner` (2 `todo`) | Unit | Tanpa DB / jaringan |
-| `apps/api/tests/unit/shared-schemas.test.ts` | Validasi `createOrderSchema` & strip field harga (4 `todo`) | Unit | Tanpa DB / jaringan |
+| `apps/api/tests/unit/auth.test.ts` | Helper `adminToken` & `adminPasswordMatches` (2 test) | Unit | Tanpa DB / jaringan |
+| `apps/api/tests/unit/env.test.ts` | Validasi `envFromProcess` lengkap & missing key (2 test) | Unit | Tanpa DB / jaringan |
+| `apps/api/tests/unit/member-session.test.ts` | `memberToken` & `memberIdFromCookie` (2 test) | Unit | Tanpa DB / jaringan |
+| `apps/api/tests/unit/order-code.test.ts` | Format & alphabet `generateOrderCode` (1 test) | Unit | Tanpa DB / jaringan |
+| `apps/api/tests/unit/s3.test.ts` | Validasi content-type & key `createS3Presigner` (2 test) | Unit | Tanpa DB / jaringan |
+| `apps/api/tests/unit/shared-schemas.test.ts` | Validasi `createOrderSchema` & strip field harga (4 test) | Unit | Tanpa DB / jaringan |
 | `apps/api/tests/admin-auth.test.ts` | Login admin, guard cookie, validasi secret token, logout (6 test) | Integration | MySQL test (`:3308`) |
 | `apps/api/tests/admin-orders.test.ts` | Guard auth order admin, approve/cancel order, potong stok, list & filter status (8 test) | Integration | MySQL test (`:3308`) |
 | `apps/api/tests/admin-products.test.ts` | Guard auth produk admin, CRUD produk, presign upload S3 (6 test) | Integration | MySQL test (`:3308`) |
@@ -56,8 +56,8 @@ cd apps/api
 bun test
 ```
 
-Output aktual saat semua test API dijalankan dari `apps/api`: `42 pass, 13 todo, 0 fail` across 13 files (~5.58s).
-*(Jika hanya menjalankan `bun test tests/unit`, hasilnya `0 pass, 13 todo, 0 fail` across 6 files dalam ~32ms tanpa koneksi DB).*
+Output aktual saat semua test API dijalankan dari `apps/api`: `55 pass, 0 fail` across 13 files (~5.53s).
+*(Jika hanya menjalankan `bun test tests/unit`, hasilnya `13 pass, 0 fail` across 6 files dalam ~403ms tanpa koneksi DB).*
 
 Untuk menjalankan file atau folder tertentu saja:
 
